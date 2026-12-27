@@ -22,6 +22,43 @@ It is built from the spec in [`CLAUDE.md`](CLAUDE.md) and the review in
 | External test | frozen models evaluated **once** on Mumtaz (eyes closed) |
 | Dashboard | Streamlit, 8 pages, reads only exported results |
 
+## Architecture
+
+```mermaid
+flowchart TD
+    T[TDBRAIN recordings] --> P[Preprocess: 19 channels, 1-40 Hz, 4 s epochs]
+    P --> S[Frozen participant-level splits]
+    S --> A[Band power + logistic regression]
+    S --> N[EEGNet]
+    A --> R{Training regime}
+    N --> R
+    R --> C[Central]
+    R --> L[Local only]
+    R --> F[Federated]
+    R --> D[Federated + participant-level DP]
+    C --> E[Metrics with bootstrap CIs]
+    L --> E
+    F --> E
+    D --> E
+    E --> M[LiRA membership-inference audit]
+    E --> X[One-time external test on Mumtaz]
+    M --> O[Report and Streamlit dashboard]
+    X --> O
+```
+
+## Main results
+
+Logistic regression, task T1 (depression vs healthy), 467 participants. Full tables and intervals are in [`REPORT.md`](REPORT.md).
+
+| Regime | AUC [95% CI] | Membership-inference AUC (0.5 is no leak) |
+|---|---|---|
+| Central | 0.768 [0.720, 0.814] | 0.590 |
+| Federated | 0.766 [0.717, 0.811] | 0.563 |
+| Federated, ε = 8 | 0.688 [0.637, 0.737] | 0.524 |
+| Federated, ε = 1 | 0.641 [0.584, 0.693] | 0.507 |
+
+Federation kept AUC close to central training. Differential privacy cost accuracy and pushed the attack towards chance. On the external Mumtaz set the non-private models did little better than chance by AUC (about 0.54 to 0.55), so these results should not be read as generalising.
+
 ## Data access
 
 **Never commit data.** `data/`, `artifacts/` and all EEG file types are git-ignored, and the Docker image contains no
